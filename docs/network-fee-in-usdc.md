@@ -51,19 +51,21 @@ $verdict = $this->p2flux->verifyPayment($order->p2flux_intent, $txHash);
 if (($verdict['valid'] ?? false) && isset($verdict['accounting'])) {
     $a = $verdict['accounting'];          // USDC base units: 1 USDC = 1000000
     $a['buyer_total_units'];              // price + the quoted network fee, and nothing else
-    $a['merchant_net_units'];             // price - 1% - the fixed 0.10 network fee
+    $a['merchant_net_units'];             // price - 1% - the fixed network fee
     $a['network_fee_units'];              // quoted before signing; exactly what was charged
 }
 ```
 
-Who funds what does not change: the 1% and the fixed 0.10 USDC network fee come out of the amount,
-exactly as a subscription collection works.
+Who funds what does not change: the 1% and the fixed network fee (0.10 USDC on v1, 0.05 USDC on v2)
+come out of the amount, exactly as a subscription collection works.
 
 ## Per-wallet limits
 
-A buyer wallet may ask P2Flux to send at most **10 sponsored transactions in any rolling hour and 20
-in any rolling day**, across every merchant and operation. Over that the API answers `RATE_LIMITED`
-with `retry_after` and nothing is spent. Your `charge()` calls are never counted against it.
+There is **no quota on successful sponsored transactions**. A buyer wallet whose sponsored
+transactions revert on chain twice in a day is refused for the rest of that day
+(`PAYMENT_TOKEN_GAS_UNAVAILABLE`), one whose simulations keep failing is asked to wait
+(`RATE_LIMITED`), and a wallet may have one sponsored transaction unresolved at a time
+(`CONCURRENCY_LIMIT`). Every refusal carries `retry_after` and nothing is spent. Your `charge()` calls are never counted against it.
 
 ## Next
 

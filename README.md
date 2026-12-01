@@ -242,6 +242,16 @@ $payment = $this->p2flux->createPayment([
 Ask `capabilities()` first: support is a fact about a deployment, not about a token.
 Details: [paying the network fee in USDC](docs/network-fee-in-usdc.md).
 
+## Contracts v2
+
+`'contract_version' => 2` on `createPayment()` or `createSubscription()` (passed through unchanged,
+`p2flux/sdk-php` 0.16) settles through the v2 contracts, live on Base Mainnet since 27 November 2026:
+1% on a one-time payment (a no-ETH payment's merchant-funded fixed fee is 0.05 USDC, 0.10 on v1),
+and 1.5% plus 0.05 USDC on each subscription charge (v1: 2% plus 0.10 USDC; existing subscriptions
+stay on v1). Omit it and nothing changes. An API without v2 answers `INVALID_REQUEST` with
+`raw['reason']` `CONTRACTS_V2_UNAVAILABLE`: create it again without `contract_version`. A v2 renewal
+refused with `AMOUNT_BELOW_FEES` no longer covers the fees: stop renewing it.
+
 ## Subscriptions
 
 P2Flux schedules nothing, and **this package starts no billing**. Your application decides a period
@@ -258,6 +268,9 @@ match ($result->action) {
     'RETRY_LATER' => $this->retryLater(),
     'CUSTOMER_ACTION_REQUIRED' => $subscription->needsCustomer($result->status),
     'STOP_SUBSCRIPTION' => $subscription->stop($result->status),
+    default => $result->status === 'AMOUNT_BELOW_FEES'
+        ? $subscription->stop($result->status)             // v2: the amount no longer covers the fees - stop renewing
+        : $this->retryLater(),                             // anything else unknown: never stop a subscription on it
 };
 ```
 
