@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Automatic renewals (P2F-SUB-001).** Facade docs for `stopSubscription`, `resumeSubscription`,
+  `subscriptionCollection` and `auto_collect` on `createSubscription` (all forwarded to p2flux/sdk-php). At release:
+  require the sdk-php version that ships them. Not to be published before the API's production approval.
+
 ## 0.7.0 - 2026-11-27
 
 ### Added
