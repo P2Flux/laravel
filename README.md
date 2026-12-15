@@ -8,7 +8,7 @@ composer require p2flux/laravel
 ```
 
 The official Laravel integration for [P2Flux](https://p2flux.com): USDC payments and subscriptions
-on Base that settle **straight to your own wallet**. No custody, no payout step, no account balance.
+on Base, and USDT on Tron, that settle **straight to your own wallet**. No custody, no payout step, no account balance.
 
 This package is deliberately thin. It binds the official
 [PHP SDK](https://github.com/P2Flux/sdk-php)'s `P2Flux\P2FluxClient` into the container from your
@@ -47,6 +47,7 @@ Configure through the environment:
 ```dotenv
 P2FLUX_API_URL=https://api-test.p2flux.com   # default: https://api.p2flux.com
 P2FLUX_TIMEOUT=60
+P2FLUX_TRON_API_URL=                         # only with an API URL of your own (see USDT on Tron)
 ```
 
 **There is no API key.** P2Flux v1 has no API authentication: a payment is bound to its recipient
@@ -282,6 +283,75 @@ Schedule::command('p2flux:charge-due')->hourly()->withoutOverlapping();
 
 See [subscriptions](docs/subscriptions.md) and
 [`examples/Console/ChargeDueSubscriptions.php`](examples/Console/ChargeDueSubscriptions.php).
+
+## USDT on Tron
+
+Needs `p2flux/sdk-php` 0.17. The same client, the same facade and the same calls take USDT on Tron:
+the SDK sends a `T...` address, a Tron token (`p2t...`) or a Tron payment link to P2Flux's Tron API
+and everything else to Base, exactly as before. There is no second client to bind and no new
+required setting.
+
+- **Base only** - nothing changes. A `0x` recipient goes to the Base API and the answer comes back
+  as before; no key is added to a Base answer.
+- **Tron only** - pass your `T...` address as `recipient`.
+- **Both** - pass your `0x` address as `recipient` and your Tron address as `tron_recipient`. The
+  buyer picks the network in the hosted checkout; it is one order, paid once.
+
+```php
+$order = P2Flux::createPayment(['recipient' => 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7', 'amount' => '25.00']);
+// Redirect to $order['checkout_url'] (or P2Flux::checkoutLink('pay', $order['intent'])).
+
+$v = P2Flux::verifyPayment($order['intent'], '');   // Tron: '' lets the API find the payment
+if ($v['valid']) {
+    $this->fulfil($v['network'], $v['tx_id']);      // 'tron' and the Tron transaction id
+}
+```
+
+A Tron answer carries `network` 'tron' and, wherever a Base answer has `tx_hash`, a Tron one has it
+too (`0x` + the Tron `tx_id`). An answer without `network` is a Base one. Subscriptions are per
+network: a `T...` recipient makes a Tron subscription whose capability (`p2ts1...`) you `charge()`,
+`status()` and cancel exactly like a Base one. A Tron renewal can answer `NETWORK_FEE_HIGH`
+(`RETRY_LATER`: try again later in the same period), which the `match` in
+[Subscriptions](#subscriptions) already handles.
+
+**Where the Tron API is.** `p2flux.tron_api_url` (`P2FLUX_TRON_API_URL`) is empty by default, which
+means the SDK's default: your API URL plus `/tron`, for `https://api.p2flux.com` and
+`https://api-test.p2flux.com` only. With an API URL of your own, set it too; otherwise a Tron call
+throws `TRON_NOT_CONFIGURED` (action `INVALID_REQUEST`) and nothing is sent. Base calls never use
+it. If you published `config/p2flux.php` before 0.8, add the `tron_api_url` line from the package's
+file only if you need it.
+
+**Webhooks** from both APIs are signed with the same key, so the signature middleware above needs no
+change. `P2Flux::normalizeWebhookEvent($event)` gives one shape for both networks (`type`,
+`network`, `tx_id`, `event_id`, `event_created_at` and the event's data). Keep deciding with
+`P2Flux::handleNotification()`: a Tron `payment.paid` is verified by its transaction like a Base one,
+and a payment link's `subscription.held` (this period's renewal is on hold, `held_reason` such as
+`NETWORK_FEE_HIGH`) is answered like `subscription.updated`. An answer with `reason`
+`NEEDS_LINK_STATUS` or `UNKNOWN_EVENT` is not confirmed and not an error: answer 2xx and reconcile
+with `paymentLinkStatus()` or `status()`. Which handler answers which event:
+[sdk-php USDT on Tron](https://github.com/P2Flux/sdk-php#usdt-on-tron).
+
+**Merchant-only calls** (Tron refunds, `subscriptionRegistered()`, turning on the exchange path for
+a Tron wallet) need a merchant token for the Tron wallet, signed over
+`P2Flux::tronMerchantTokenMessage()`. A token is for one wallet, so build a second client for it
+next to the container's one:
+
+```php
+$tron = new \P2Flux\P2FluxClient(['apiUrl' => config('p2flux.api_url'), 'merchantToken' => config('services.p2flux.tron_token')]);
+$refund = $tron->prepareRefund(['intent' => $order->p2flux_intent, 'tx_hash' => $order->p2flux_tx_id], '25000000');
+```
+
+Base-only options and methods (`gas_payment_mode`, `contract_version`, `private_payment`,
+`exchange`, `finalizeSubscription()`, `recoverCharge()`, the allowance restore calls, ...) are
+refused on Tron before any request, with `raw['reason']` `BASE_ONLY_OPTION` or
+`TRON_NOT_SUPPORTED_HERE`. The x402 paywall below is Base only: a `T...` `P2FLUX_RECIPIENT` makes
+the middleware throw rather than serve the route.
+
+**Tests with a fake transport.** Tron's GET calls pass the headers and `'GET'` as a fourth and fifth
+argument, so a fake used for Tron takes
+`(string $url, array $payload, int $timeout, array $headers = [], string $method = 'POST')`; a
+shorter one is refused with `TRANSPORT_TOO_OLD`. Base calls still pass three arguments. This package
+binds the SDK's own curl transport, which takes all five.
 
 ## Charge AI agents (x402 paywall)
 

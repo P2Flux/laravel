@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased (0.8.0 planned)
+
+### Added
+
+- USDT on Tron (needs `p2flux/sdk-php` 0.17, which the release will require as `^0.17.0`). The same
+  client and facade route a `T...` address, a Tron token or a Tron payment link to P2Flux's Tron API;
+  see the README's "USDT on Tron".
+- Config `p2flux.tron_api_url` (`P2FLUX_TRON_API_URL`), passed to the client as `tronApiUrl` only when
+  set. Empty (the default) is the SDK default: `<api_url>/tron` for `https://api.p2flux.com` and
+  `https://api-test.p2flux.com`; any other `api_url` needs it for Tron calls (`TRON_NOT_CONFIGURED`
+  otherwise).
+- Facade `@method` lines for `capabilities(?string $network)`, `normalizeWebhookEvent()`,
+  `tronMerchantTokenMessage()`, `subscriptionRegistered()` and `tronPost()`.
+
+### Unchanged for Base
+
+- Every existing config key and its default. A Base-only application builds the same client as 0.7
+  (no `tronApiUrl` option is passed when the setting is empty), sends the same requests and gets the
+  same answers; `tests/TronTest.php` checks this with a 0.7-style three-argument transport.
+- The `p2flux.paywall` middleware stays Base only (x402). A `T...` recipient throws instead of
+  serving the route, also with `on_unavailable` 'free'.
+- This package has no transport of its own: the client uses the SDK's curl transport, which sends
+  Tron's GET calls and headers itself.
+
 ## 0.7.0 - 2026-11-27
 
 ### Added

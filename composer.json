@@ -1,12 +1,14 @@
 {
   "name": "p2flux/laravel",
-  "description": "Official Laravel integration for the P2Flux PHP SDK: USDC payments and subscriptions on Base, settled straight to your own wallet.",
+  "description": "Official Laravel integration for the P2Flux PHP SDK: USDC payments and subscriptions on Base and USDT on Tron, settled straight to your own wallet.",
   "type": "library",
   "license": "MIT",
   "keywords": [
     "laravel",
     "payments",
     "usdc",
+    "usdt",
+    "tron",
     "stablecoin",
     "base",
     "subscriptions",
@@ -22,7 +24,7 @@
   },
   "require": {
     "php": "^8.2",
-    "p2flux/sdk-php": "^0.16.0",
+    "p2flux/sdk-php": "^0.17.0",
     "illuminate/contracts": "^12.61.1 || ^13.12",
     "illuminate/support": "^12.61.1 || ^13.12"
   },

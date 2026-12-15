@@ -74,6 +74,16 @@ final class ConfigCacheTest extends TestCase
     }
 
     #[Test]
+    public function the_tron_api_url_survives_config_cache(): void
+    {
+        config(['p2flux.api_url' => 'https://p2flux.internal.example', 'p2flux.tron_api_url' => 'https://tron.internal.example']);
+        Artisan::call('config:cache');
+        $this->reloadFromCachedConfig();
+
+        $this->assertSame('https://tron.internal.example', $this->clientProperty($this->app->make(P2FluxClient::class), 'tronApiUrl'));
+    }
+
+    #[Test]
     public function cached_settings_reach_the_sdk(): void
     {
         config(['p2flux.api_url' => 'https://api-test.p2flux.com', 'p2flux.timeout' => 21]);

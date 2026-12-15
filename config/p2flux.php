@@ -64,6 +64,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Tron API URL (USDT on Tron)
+    |--------------------------------------------------------------------------
+    |
+    | The same client takes USDT on Tron: a T... recipient, or a Tron token or
+    | link, goes to the Tron API. Empty means the SDK default, which is the
+    | API URL above plus /tron, but only for https://api.p2flux.com and
+    | https://api-test.p2flux.com. With any other api_url, set this too, or
+    | Tron calls fail with TRON_NOT_CONFIGURED. Base calls never use it.
+    |
+    */
+
+    'tron_api_url' => env('P2FLUX_TRON_API_URL'),
+
+    /*
+    |--------------------------------------------------------------------------
     | x402 paywall (the `p2flux.paywall` middleware)
     |--------------------------------------------------------------------------
     |

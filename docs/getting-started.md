@@ -30,6 +30,8 @@ P2FLUX_TIMEOUT=60
 |---|---|---|
 | `api_url` | `P2FLUX_API_URL` | `https://api.p2flux.com` |
 | `timeout` | `P2FLUX_TIMEOUT` | `60` |
+| `checkout_url` | `P2FLUX_CHECKOUT_URL` | empty: the hosted checkout of `api_url` |
+| `tron_api_url` | `P2FLUX_TRON_API_URL` | empty: `api_url` + `/tron` on P2Flux's two hosts ([USDT on Tron](../README.md#usdt-on-tron)) |
 | `paywall.recipient` | `P2FLUX_RECIPIENT` | none; required by the paywall only |
 | `paywall.price` | `P2FLUX_PAYWALL_PRICE` | `0.05` |
 | `paywall.prepaid` | `P2FLUX_PAYWALL_PREPAID` | `true` |

@@ -15,9 +15,10 @@ use P2Flux\P2FluxClient;
  * is what makes a class testable without touching a facade root.
  *
  * Every call below is forwarded to the same singleton the container holds. There is no second
- * implementation here to drift from the SDK.
+ * implementation here to drift from the SDK. USDT on Tron goes through the same calls: the SDK
+ * routes a T... address or a Tron token to the Tron API itself.
  *
- * @method static array<string, mixed> capabilities()
+ * @method static array<string, mixed> capabilities(?string $network = null)
  * @method static array<string, mixed> createPayment(array<string, mixed> $terms)
  * @method static string checkoutLink(string $page, string $token)
  * @method static array<string, mixed> resolvePayment(string $intent, bool $sponsored = false)
@@ -60,6 +61,10 @@ use P2Flux\P2FluxClient;
  * @method static array<string, mixed> setExchangeSeller(array{wallet: string, action: string, issued_at?: int, signature?: string} $request)
  * @method static array<string, mixed> exchangeSellerStatus(string $wallet)
  * @method static string exchangeOptInMessage(int $chainId, string $wallet, string $action, int $issuedAt, string $apiUrl)
+ * @method static string tronMerchantTokenMessage(int $chainId, string $wallet, int $issuedAt, string $apiUrl)
+ * @method static array<string, mixed> normalizeWebhookEvent(array<string, mixed> $event)
+ * @method static array<string, mixed> subscriptionRegistered(array{subscription_id: string, network: 'tron'} $input)
+ * @method static array<string, mixed> tronPost(string $path, array<string, mixed> $body = [])
  * @method static array<string, mixed> paywallChallenge(string $recipient, string $price, bool $usage = false)
  * @method static array<string, mixed> paywallVerify(string $recipient, string $maxPrice, string $paymentHeader)
  * @method static array<string, mixed> paywallRedeem(string $recipient, string $price, string $paymentHeader, string $resource = '', ?string $amount = null)

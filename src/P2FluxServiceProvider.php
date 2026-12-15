@@ -33,11 +33,15 @@ final class P2FluxServiceProvider extends ServiceProvider
             $config = self::config($app);
 
             $checkoutUrl = is_scalar($config['checkout_url'] ?? null) ? trim((string) $config['checkout_url']) : '';
+            $tronApiUrl = is_scalar($config['tron_api_url'] ?? null) ? trim((string) $config['tron_api_url']) : '';
 
+            /* Optional keys are passed only when set, so a Base-only application builds exactly the client
+             * it built before; empty leaves the SDK's own default. */
             return new P2FluxClient([
                 'apiUrl' => self::apiUrl($config),
                 'timeout' => self::timeout($config),
                 ...($checkoutUrl === '' ? [] : ['checkoutUrl' => $checkoutUrl]),
+                ...($tronApiUrl === '' ? [] : ['tronApiUrl' => $tronApiUrl]),
             ]);
         });
     }

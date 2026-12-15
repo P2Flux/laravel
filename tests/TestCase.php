@@ -37,14 +37,16 @@ abstract class TestCase extends Orchestra
         return $property->getValue($client);
     }
 
-    /** Swaps in a client whose transport is a fake, keeping the container's configured URL/timeout. */
+    /** Swaps in a client whose transport is a fake, keeping the container's configured URLs/timeout. */
     protected function fakeClient(FakeTransport $transport): P2FluxClient
     {
         $configured = $this->app->make(P2FluxClient::class);
+        $tronApiUrl = $this->clientProperty($configured, 'tronApiUrl');
 
         return new P2FluxClient([
             'apiUrl' => $this->clientProperty($configured, 'apiUrl'),
             'timeout' => $this->clientProperty($configured, 'timeout'),
+            ...($tronApiUrl === '' ? [] : ['tronApiUrl' => $tronApiUrl]),
             'transport' => $transport,
         ]);
     }

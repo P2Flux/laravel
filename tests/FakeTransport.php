@@ -14,7 +14,7 @@ namespace P2Flux\Laravel\Tests;
  */
 final class FakeTransport
 {
-    /** @var list<array{url: string, payload: array<string, mixed>, timeout: int}> */
+    /** @var list<array{url: string, payload: array<string, mixed>, timeout: int, headers: array<string, string>, method: string}> */
     public array $calls = [];
 
     /** @param array<string, array{0: int, 1: array<string, mixed>}> $responses keyed by path suffix */
@@ -23,12 +23,16 @@ final class FakeTransport
     }
 
     /**
+     * The SDK's full transport signature: Base calls pass the first three arguments only, Tron's
+     * GET calls add the headers and 'GET' (a shorter transport is refused with TRANSPORT_TOO_OLD).
+     *
      * @param array<string, mixed> $payload
+     * @param array<string, string> $headers
      * @return array{0: int, 1: array<string, mixed>}
      */
-    public function __invoke(string $url, array $payload, int $timeout): array
+    public function __invoke(string $url, array $payload, int $timeout, array $headers = [], string $method = 'POST'): array
     {
-        $this->calls[] = ['url' => $url, 'payload' => $payload, 'timeout' => $timeout];
+        $this->calls[] = ['url' => $url, 'payload' => $payload, 'timeout' => $timeout, 'headers' => $headers, 'method' => $method];
 
         foreach ($this->responses as $suffix => $response) {
             if (str_ends_with($url, $suffix)) {
