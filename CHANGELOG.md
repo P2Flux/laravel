@@ -12,7 +12,11 @@
   `https://api-test.p2flux.com`; any other `api_url` needs it for Tron calls (`TRON_NOT_CONFIGURED`
   otherwise).
 - Facade `@method` lines for `capabilities(?string $network)`, `normalizeWebhookEvent()`,
-  `tronMerchantTokenMessage()`, `subscriptionRegistered()` and `tronPost()`.
+  `tronMerchantTokenMessage()`, `subscriptionRegistered()` and `tronPost()`, and for the sdk-php A-H additions
+  `subscriptionBySetup()`, `redeliverSubscriptionCreated()` and `refundInProgress()`.
+- README "Paid twice (duplicates)": a dual order is paid once; duplicates recorded apart and refunded by
+  `refund_reference`, `notify_duplicates`, and the reasons to branch on (`DUPLICATE_PAYMENT`,
+  `DUPLICATE_SETUP_USE`, `REFUND_IN_PROGRESS`). The second-client example keeps `tronApiUrl` and `timeout`.
 
 ### Unchanged for Base
 

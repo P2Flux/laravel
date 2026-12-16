@@ -295,7 +295,8 @@ required setting.
   as before; no key is added to a Base answer.
 - **Tron only** - pass your `T...` address as `recipient`.
 - **Both** - pass your `0x` address as `recipient` and your Tron address as `tron_recipient`. The
-  buyer picks the network in the hosted checkout; it is one order, paid once.
+  buyer picks the network in the hosted checkout. The order is counted once: a second payment (on the
+  other network, or twice) is a duplicate to refund, never a second sale - see **Paid twice** below.
 
 ```php
 $order = P2Flux::createPayment(['recipient' => 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7', 'amount' => '25.00']);
@@ -323,12 +324,15 @@ file only if you need it.
 
 **Webhooks** from both APIs are signed with the same key, so the signature middleware above needs no
 change. `P2Flux::normalizeWebhookEvent($event)` gives one shape for both networks (`type`,
-`network`, `tx_id`, `event_id`, `event_created_at` and the event's data). Keep deciding with
+`network`, `tx_id`, `event_id`, `event_created_at` and the event's data). It checks nothing: never
+fulfil from it, least of all for `payment.duplicate` or an event carrying `duplicate_of`. Keep deciding with
 `P2Flux::handleNotification()`: a Tron `payment.paid` is verified by its transaction like a Base one,
 and a payment link's `subscription.held` (this period's renewal is on hold, `held_reason` such as
 `NETWORK_FEE_HIGH`) is answered like `subscription.updated`. An answer with `reason`
 `NEEDS_LINK_STATUS` or `UNKNOWN_EVENT` is not confirmed and not an error: answer 2xx and reconcile
-with `paymentLinkStatus()` or `status()`. Which handler answers which event:
+with `paymentLinkStatus()` or `status()` (a reusable link: count a payment on its other network only
+when the link view lists it with the same `reference` and transaction and `final` true, and count it once on
+`reference` + transaction). Mark a one-time order paid once per `reference`, whichever event arrives. Which handler answers which event:
 [sdk-php USDT on Tron](https://github.com/P2Flux/sdk-php#usdt-on-tron).
 
 **Merchant-only calls** (Tron refunds, `subscriptionRegistered()`, turning on the exchange path for
@@ -337,9 +341,36 @@ a Tron wallet) need a merchant token for the Tron wallet, signed over
 next to the container's one:
 
 ```php
-$tron = new \P2Flux\P2FluxClient(['apiUrl' => config('p2flux.api_url'), 'merchantToken' => config('services.p2flux.tron_token')]);
+$tron = new \P2Flux\P2FluxClient(array_filter([
+    'apiUrl' => config('p2flux.api_url'),
+    'tronApiUrl' => config('p2flux.tron_api_url') ?: null, // only when set, as the container's client
+    'timeout' => (int) config('p2flux.timeout'),
+    'merchantToken' => config('services.p2flux.tron_token'),
+], static fn ($v) => $v !== null));
 $refund = $tron->prepareRefund(['intent' => $order->p2flux_intent, 'tx_hash' => $order->p2flux_tx_id], '25000000');
 ```
+
+**Paid twice (duplicates).** A dual order is paid once; a second payment is a duplicate to refund.
+`P2Flux::verifyPayment()` / `recoverPayment()` answer the order's one payment with its `refund_reference`
+and every other final payment in `duplicates` (each with its own `refund_reference`;
+`duplicates_incomplete`: the other network could not be read now, ask again). Record each duplicate once,
+apart from sales, keyed on its `refund_reference`, and refund it by that reference - the Tron payment of a
+Base order too, with the Tron wallet's client:
+`$tron->prepareRefund(['intent' => $order->p2flux_intent, 'refund_reference' => $dup['refund_reference']], $dup['amount_units'])`.
+Pass `'notify_duplicates' => true` (with `notify_url`) to also get `payment.duplicate`. Branch on the
+`reason` of what the SDK returns:
+
+- `DUPLICATE_PAYMENT` (`handleNotification()`, never confirmed): a refund due, from `duplicate`. Never fulfil.
+- `DUPLICATE_SETUP_USE` (`handleSubscriptionCreated()`, never confirmed, no capability): a second Tron
+  subscription of one setup. Never activate or extend it; `charge()` refuses it (`STOP_SUBSCRIPTION`). For the
+  manual refund read `P2Flux::subscriptionBySetup($setup)`: the original's `first_charge`, and the
+  duplicate's `duplicates[].first_charge` (`tx_id`, `net` = what you received).
+- `REFUND_IN_PROGRESS` (thrown by `prepareRefund()`, action `WAIT`): the payment already has an open refund.
+  Show `P2Flux::refundInProgress($e)` (amount, expiry, reserved); never prepare another.
+
+A cron that missed `subscription.created` reads `P2Flux::subscriptionBySetup($setup)` (activate only when
+`subscribed` and no `duplicate_of`) and asks `redeliverSubscriptionCreated($setup)` (merchant token) for the
+event again. Details: [sdk-php USDT on Tron](https://github.com/P2Flux/sdk-php#usdt-on-tron).
 
 Base-only options and methods (`gas_payment_mode`, `contract_version`, `private_payment`,
 `exchange`, `finalizeSubscription()`, `recoverCharge()`, the allowance restore calls, ...) are
