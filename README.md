@@ -363,8 +363,11 @@ Pass `'notify_duplicates' => true` (with `notify_url`) to also get `payment.dupl
 - `DUPLICATE_PAYMENT` (`handleNotification()`, never confirmed): a refund due, from `duplicate`. Never fulfil.
 - `DUPLICATE_SETUP_USE` (`handleSubscriptionCreated()`, never confirmed, no capability): a second Tron
   subscription of one setup. Never activate or extend it; `charge()` refuses it (`STOP_SUBSCRIPTION`). For the
-  manual refund read `P2Flux::subscriptionBySetup($setup)`: the original's `first_charge`, and the
-  duplicate's `duplicates[].first_charge` (`tx_id`, `net` = what you received).
+  manual refund use its `duplicate` evidence (also on `subscriptionRegistered()` and
+  `P2Flux::subscriptionBySetup($setup)['duplicates']`): `original_tx_id`, `duplicate_tx_id`,
+  `merchant_received`, `refund_to`. Tron has no API refund for subscription payments: send it from the Tron wallet.
+- `SETUP_ALREADY_USED` (thrown by `finalizeSubscription()`): one setup gives one subscription. Base, reason
+  `SETUP_USED_BY_OTHER_WALLET`: make a new setup for that wallet, never a second charge for a paid order.
 - `REFUND_IN_PROGRESS` (thrown by `prepareRefund()`, action `WAIT`): the payment already has an open refund.
   Show `P2Flux::refundInProgress($e)` (amount, expiry, reserved); never prepare another.
 
