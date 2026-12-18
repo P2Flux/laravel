@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased (0.8.0 planned)
+## 0.8.0 - RELEASE-DAY
 
 ### Added
 
-- USDT on Tron (needs `p2flux/sdk-php` 0.17, which the release will require as `^0.17.0`). The same
+- USDT on Tron (requires `p2flux/sdk-php` `^0.17.0`). The same
   client and facade route a `T...` address, a Tron token or a Tron payment link to P2Flux's Tron API;
   see the README's "USDT on Tron".
 - Config `p2flux.tron_api_url` (`P2FLUX_TRON_API_URL`), passed to the client as `tronApiUrl` only when
