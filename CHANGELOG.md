@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- One subscription setup for both coins (P2F-DUAL-SUB-001): `tron_recipient` on `createSubscription()`
+  and `handleSubscriptionCreated()` pass through to the SDK; README "One subscription setup for both
+  coins". Dev pin `p2flux/sdk-php` `dev-feat/dual-sub#88b36cb` - UNRELEASED, replace with the sdk-php
+  release tag before tagging this package.
+
 ## 0.8.0 - 2026-12-18
 
 ### Added

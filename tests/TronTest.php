@@ -149,6 +149,35 @@ final class TronTest extends TestCase
     }
 
     #[Test]
+    public function one_dual_subscription_setup_goes_to_base_with_the_tron_wallet(): void
+    {
+        // P2F-DUAL-SUB-001: ONE setup, ONE Subscribe button; the buyer's wallet picks the network.
+        $transport = new FakeTransport([
+            '/tron/v1/subscriptions/for-base' => [200, ['setup_token' => 'p2tsetup1.k1.twin.mac']],
+            '/v1/subscriptions' => [200, ['setup_token' => 'p2s2.k1.dual.mac', 'salt' => '4242', 'amount' => '9.99', 'expires_at' => 1765800900]],
+        ]);
+        $this->bind($transport);
+
+        $setup = P2Flux::createSubscription(['recipient' => self::BASE, 'tron_recipient' => self::TRON, 'amount' => '9.99', 'period' => 2592000]);
+        $twin = P2Flux::tronPost('/v1/subscriptions/for-base', ['setup' => $setup['setup_token']]);
+
+        $this->assertSame('https://api.p2flux.com/v1/subscriptions', $transport->calls[0]['url'], 'a 0x recipient: the Base API');
+        $this->assertSame(self::TRON, $transport->calls[0]['payload']['tron_recipient']);
+        $this->assertSame('4242', $setup['salt'], 'keep the Base salt: a Tron signup is confirmed by it');
+        $this->assertSame('https://api.p2flux.com/tron/v1/subscriptions/for-base', $transport->calls[1]['url']);
+        $this->assertSame('p2tsetup1.k1.twin.mac', $twin['setup_token']);
+
+        // A Tron recipient cannot name a second Tron wallet: refused before any request.
+        try {
+            P2Flux::createSubscription(['recipient' => self::TRON, 'tron_recipient' => self::TRON, 'amount' => '9.99', 'period' => 2592000]);
+            $this->fail('tron_recipient is a Base-only option');
+        } catch (P2FluxException $e) {
+            $this->assertSame('INVALID_REQUEST', $e->action);
+        }
+        $this->assertCount(2, $transport->calls);
+    }
+
+    #[Test]
     public function the_paywall_never_serves_free_for_a_tron_recipient(): void
     {
         // x402 is Base only. A T... wallet in the paywall config is a deployment mistake: it must fail loudly,

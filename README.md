@@ -315,6 +315,30 @@ network: a `T...` recipient makes a Tron subscription whose capability (`p2ts1..
 (`RETRY_LATER`: try again later in the same period), which the `match` in
 [Subscriptions](#subscriptions) already handles.
 
+**One subscription setup for both coins** (P2F-DUAL-SUB-001, sdk-php `feat/dual-sub`, **unreleased**;
+the API must have it on). Show ONE Subscribe button, never a coin choice: pass your `0x` address as
+`recipient` and your Tron address as `tron_recipient`. The buyer's wallet in the hosted checkout
+decides - an EVM wallet subscribes in USDC on Base, TronLink in USDT on Tron, at the same price - and
+renewals stay on that network. Terms the Tron side refuses (under 1 USDT, its period rules) answer
+`raw['reason']` `TRON_SIDE_REFUSED`. Store the setup's Base `salt` and pass it, with the same
+`tron_recipient`, to `handleSubscriptionCreated()`: a Tron signup's capability carries a salt derived
+from it, which the SDK checks. Take the network from that event (`network` 'tron', a `p2ts1...`
+capability), never from your order. A Tron signup's first period is paid at signup: never charge
+period 0 of it, and treat the order as paid only once its status shows that period charged.
+
+```php
+$setup = P2Flux::createSubscription([
+    'recipient' => '0xYourBaseWallet', 'tron_recipient' => 'TYourTronWallet',
+    'amount' => '9.99', 'period' => 30 * 86400, 'notify_url' => route('p2flux.subscription-created'),
+]);
+$order->update(['p2flux_salt' => $setup['salt']]);
+// Its Tron side's token, to ask P2Flux about a Tron signup later (by-setup):
+$twin = P2Flux::tronPost('/v1/subscriptions/for-base', ['setup' => $setup['setup_token']]);
+
+// In the subscription.created webhook:
+$r = P2Flux::handleSubscriptionCreated($raw, $signature, ['salt' => $order->p2flux_salt, 'tron_recipient' => 'TYourTronWallet']);
+```
+
 **Where the Tron API is.** `p2flux.tron_api_url` (`P2FLUX_TRON_API_URL`) is empty by default, which
 means the SDK's default: your API URL plus `/tron`, for `https://api.p2flux.com` and
 `https://api-test.p2flux.com` only. With an API URL of your own, set it too; otherwise a Tron call
