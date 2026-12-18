@@ -24,7 +24,7 @@
   },
   "require": {
     "php": "^8.2",
-    "p2flux/sdk-php": "dev-feat/dual-sub#88b36cbfb16bb559bc2c5c01d26fe7cec0b63c86 as 0.17.99",
+    "p2flux/sdk-php": "dev-feat/dual-sub#40317bf261527df22134dc8d2b4e51d16f5f1505 as 0.18.0",
     "illuminate/contracts": "^12.61.1 || ^13.12",
     "illuminate/support": "^12.61.1 || ^13.12"
   },

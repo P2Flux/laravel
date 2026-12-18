@@ -315,8 +315,7 @@ network: a `T...` recipient makes a Tron subscription whose capability (`p2ts1..
 (`RETRY_LATER`: try again later in the same period), which the `match` in
 [Subscriptions](#subscriptions) already handles.
 
-**One subscription setup for both coins** (P2F-DUAL-SUB-001, sdk-php `feat/dual-sub`, **unreleased**;
-the API must have it on). Show ONE Subscribe button, never a coin choice: pass your `0x` address as
+**One subscription setup for both coins** (needs sdk-php 0.18; the API must have it on). Show ONE Subscribe button, never a coin choice: pass your `0x` address as
 `recipient` and your Tron address as `tron_recipient`. The buyer's wallet in the hosted checkout
 decides - an EVM wallet subscribes in USDC on Base, TronLink in USDT on Tron, at the same price - and
 renewals stay on that network. Terms the Tron side refuses (under 1 USDT, its period rules) answer
@@ -324,7 +323,11 @@ renewals stay on that network. Terms the Tron side refuses (under 1 USDT, its pe
 `tron_recipient`, to `handleSubscriptionCreated()`: a Tron signup's capability carries a salt derived
 from it, which the SDK checks. Take the network from that event (`network` 'tron', a `p2ts1...`
 capability), never from your order. A Tron signup's first period is paid at signup: never charge
-period 0 of it, and treat the order as paid only once its status shows that period charged.
+period 0 of it, and treat the order as paid only once its status shows that period charged. An API
+with the feature off answers `INVALID_REQUEST`, `raw['reason']` `DUAL_SUBSCRIPTIONS_OFF`: create the
+setup again without `tron_recipient` (USDC on Base, as before). Subscription links take both coins
+only with `'dual' => true` (or `'single' => true`, one subscriber in total) beside `tron_recipient`.
+Shops with one wallet change nothing.
 
 ```php
 $setup = P2Flux::createSubscription([

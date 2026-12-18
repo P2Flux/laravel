@@ -1,13 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 - 2026-12-19
 
 ### Added
 
-- One subscription setup for both coins (P2F-DUAL-SUB-001): `tron_recipient` on `createSubscription()`
-  and `handleSubscriptionCreated()` pass through to the SDK; README "One subscription setup for both
-  coins". Dev pin `p2flux/sdk-php` `dev-feat/dual-sub#88b36cb` - UNRELEASED, replace with the sdk-php
-  release tag before tagging this package.
+- One Subscribe button for both coins (requires `p2flux/sdk-php` `^0.18.0`): `tron_recipient` on
+  `createSubscription()` makes one setup the buyer's wallet decides (USDC on Base or USDT on Tron);
+  `handleSubscriptionCreated()` confirms either signup. Dual subscription links with `dual` / `single`.
+  README "One subscription setup for both coins". Shops with one wallet change nothing.
 
 ## 0.8.0 - 2026-12-18
 
